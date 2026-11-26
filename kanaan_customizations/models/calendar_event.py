@@ -37,7 +37,7 @@ class CalendarEvent(models.Model):
                     lambda a: a.user_id and a.note and not tools.is_html_empty(a.note)
                 )[:1]
                 if assigned_act:
-                    event.sudo().write({
+                    event.sudo().with_context(kanaan_skip_desc_sync=True).write({
                         "description": assigned_act.note,
                         "notes": event.notes or assigned_act.note,
                     })
