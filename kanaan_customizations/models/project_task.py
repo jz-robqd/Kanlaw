@@ -121,6 +121,19 @@ class ProjectTask(models.Model):
     _name = "project.task"
     _inherit = ["project.task", "kanaan.party.fields.mixin"]
 
+    def action_open_subtasks(self):
+        """Compatibility shim for upgraded database views referencing action_open_subtasks."""
+        action = self.env["ir.actions.actions"]._for_xml_id("project.project_task_action_sub_task")
+        if self:
+            task = self[0]
+            action["domain"] = [("parent_id", "=", task.id)]
+            action["context"] = {
+                "default_project_id": task.project_id.id,
+                "default_parent_id": task.id,
+                "subtask_action": True,
+            }
+        return action
+
     def write(self, vals):
         res = super().write(vals)
         file_no = get_file_number_field(self.env)
