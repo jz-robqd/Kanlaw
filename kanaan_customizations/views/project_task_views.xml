@@ -14,4 +14,21 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Restore Customer field before Labels (tag_ids) on the matter form -->
+    <record id="view_task_form2_kanaan_customer" model="ir.ui.view">
+        <field name="name">project.task.form.kanaan.customer</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="priority">25</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tag_ids']" position="before">
+                <field name="partner_id" string="Customer" widget="res_partner_many2one"
+                       domain="[('kanaan_is_counterparty', '=', False)]" invisible="0"/>
+            </xpath>
+            <xpath expr="//group//field[@name='partner_id'][@class='o_task_customer_field']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

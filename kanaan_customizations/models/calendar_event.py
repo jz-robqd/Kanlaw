@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import api, fields, models, tools
 
 
 class CalendarEvent(models.Model):
@@ -28,3 +28,44 @@ class CalendarEvent(models.Model):
                 task = Task.browse(event.res_id).exists()
                 lawyer = (task.user_ids - organizer)[:1] or task.user_ids[:1]
             event.kanaan_lawyer_id = lawyer or organizer
+
+    def _kanaan_populate_description_from_activity(self):
+        """If calendar event description is empty, auto-populate from assigned activity's note."""
+        for event in self:
+            if tools.is_html_empty(event.description) and event.activity_ids:
+                assigned_act = event.activity_ids.filtered(
+                    lambda a: a.user_id and a.note and not tools.is_html_empty(a.note)
+                )[:1]
+                if assigned_act:
+                    event.sudo().write({"description": assigned_act.note})
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if tools.is_html_empty(vals.get("description")):
+                act_ids = []
+                for cmd in vals.get("activity_ids") or []:
+                    if isinstance(cmd, (list, tuple)):
+                        if cmd[0] == 6 and len(cmd) > 2:
+                            act_ids.extend(cmd[2])
+                        elif cmd[0] == 4 and len(cmd) > 1:
+                            act_ids.append(cmd[1])
+                if not act_ids:
+                    act_ids = self.env.context.get("orig_activity_ids") or []
+                if act_ids:
+                    acts = self.env["mail.activity"].sudo().browse(act_ids).exists()
+                    assigned_act = acts.filtered(
+                        lambda a: a.user_id and a.note and not tools.is_html_empty(a.note)
+                    )[:1]
+                    if assigned_act:
+                        vals["description"] = assigned_act.note
+
+        events = super().create(vals_list)
+        events._kanaan_populate_description_from_activity()
+        return events
+
+    def write(self, vals):
+        res = super().write(vals)
+        if "activity_ids" in vals or ("description" not in vals and not self.env.context.get("kanaan_skip_desc_sync")):
+            self._kanaan_populate_description_from_activity()
+        return res
