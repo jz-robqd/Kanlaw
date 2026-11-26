@@ -14,6 +14,7 @@
     "assets": {
         "web.assets_backend": [
             "kanaan_customizations/static/src/timesheet_add_top/*",
+            "kanaan_customizations/static/src/composer_patch/*",
         ],
     },
     "post_init_hook": "post_init_hook",
