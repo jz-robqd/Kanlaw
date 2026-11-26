@@ -37,11 +37,20 @@ class CalendarEvent(models.Model):
                     lambda a: a.user_id and a.note and not tools.is_html_empty(a.note)
                 )[:1]
                 if assigned_act:
-                    event.sudo().write({"description": assigned_act.note})
+                    event.sudo().write({
+                        "description": assigned_act.note,
+                        "notes": event.notes or assigned_act.note,
+                    })
 
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            # Sync notes -> description so text written in the Notes tab appears under Calendar description
+            if vals.get("notes") and not tools.is_html_empty(vals.get("notes")) and tools.is_html_empty(vals.get("description")):
+                vals["description"] = vals["notes"]
+            elif vals.get("description") and not tools.is_html_empty(vals.get("description")) and tools.is_html_empty(vals.get("notes")):
+                vals["notes"] = vals["description"]
+
             if tools.is_html_empty(vals.get("description")):
                 act_ids = []
                 for cmd in vals.get("activity_ids") or []:
@@ -59,12 +68,19 @@ class CalendarEvent(models.Model):
                     )[:1]
                     if assigned_act:
                         vals["description"] = assigned_act.note
+                        if tools.is_html_empty(vals.get("notes")):
+                            vals["notes"] = assigned_act.note
 
         events = super().create(vals_list)
         events._kanaan_populate_description_from_activity()
         return events
 
     def write(self, vals):
+        if "notes" in vals and not tools.is_html_empty(vals["notes"]) and ("description" not in vals or tools.is_html_empty(vals.get("description"))):
+            vals = dict(vals, description=vals["notes"])
+        elif "description" in vals and not tools.is_html_empty(vals["description"]) and ("notes" not in vals or tools.is_html_empty(vals.get("notes"))):
+            vals = dict(vals, notes=vals["description"])
+
         res = super().write(vals)
         if "activity_ids" in vals or ("description" not in vals and not self.env.context.get("kanaan_skip_desc_sync")):
             self._kanaan_populate_description_from_activity()
