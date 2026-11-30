@@ -1,4 +1,5 @@
 import re
+from lxml import etree
 
 from odoo import api, models
 
@@ -79,6 +80,35 @@ class KanaanPartyFieldsMixin(models.AbstractModel):
                 node.set("widget", "one2many_add_top")
                 for sub in node.iterchildren("list"):
                     sub.set("editable", "top")
+
+        # 3. Customer field: always visible and positioned right before Labels (tag_ids) on matters
+        if view_type == "form" and self._name == "project.task":
+            tag_nodes = arch.xpath("//field[@name='tag_ids']")
+            if tag_nodes:
+                tag_node = tag_nodes[0]
+                prev = tag_node.getprevious()
+                if prev is None or prev.tag != "field" or prev.get("name") != "partner_id":
+                    partner_nodes = [
+                        n for n in arch.xpath("//field[@name='partner_id']")
+                        if not any(a.tag == "field" for a in n.iterancestors())
+                    ]
+                    if partner_nodes:
+                        p_node = partner_nodes[0]
+                        p_node.getparent().remove(p_node)
+                    else:
+                        p_node = etree.Element("field", name="partner_id")
+                    p_node.set("string", "Customer")
+                    p_node.set("widget", "res_partner_many2one")
+                    p_node.set("domain", "[('kanaan_is_counterparty', '=', False)]")
+                    p_node.set("invisible", "0")
+                    p_node.attrib.pop("class", None)
+                    tag_node.addprevious(p_node)
+                else:
+                    prev.set("string", "Customer")
+                    prev.set("widget", "res_partner_many2one")
+                    prev.set("domain", "[('kanaan_is_counterparty', '=', False)]")
+                    prev.set("invisible", "0")
+
         return arch, view
 
 
@@ -90,6 +120,19 @@ class ProjectProject(models.Model):
 class ProjectTask(models.Model):
     _name = "project.task"
     _inherit = ["project.task", "kanaan.party.fields.mixin"]
+
+    def action_open_subtasks(self):
+        """Compatibility shim for upgraded database views referencing action_open_subtasks."""
+        action = self.env["ir.actions.actions"]._for_xml_id("project.project_task_action_sub_task")
+        if self:
+            task = self[0]
+            action["domain"] = [("parent_id", "=", task.id)]
+            action["context"] = {
+                "default_project_id": task.project_id.id,
+                "default_parent_id": task.id,
+                "subtask_action": True,
+            }
+        return action
 
     def write(self, vals):
         res = super().write(vals)
