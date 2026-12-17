@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_employee_form_kanaan_leave" model="ir.ui.view">
+        <field name="name">hr.employee.form.kanaan.leave</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr_holidays.view_employee_form_leave_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='leave_manager_id']" position="after">
+                <field name="kanaan_coverage_role" groups="hr_holidays.group_hr_holidays_user"/>
+                <field name="kanaan_air_ticket_entitled" groups="hr_holidays.group_hr_holidays_user"/>
+                <field name="kanaan_biostar_locked" invisible="1"/>
+                <field name="kanaan_biostar_user_id" groups="hr.group_hr_user" readonly="kanaan_biostar_locked"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

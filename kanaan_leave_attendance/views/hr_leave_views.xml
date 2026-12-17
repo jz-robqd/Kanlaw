@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_leave_view_form_kanaan" model="ir.ui.view">
+        <field name="name">hr.leave.view.form.kanaan</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_form"/>
+        <field name="arch" type="xml">
+            <!-- Hide standard Approve / Validate / Cancel buttons; replace with Kanaan multi-level workflow -->
+            <xpath expr="//header/button[@name='action_approve'][1]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_approve'][2]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_cancel']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+            <xpath expr="//header/button[@name='action_approve'][1]" position="before">
+                <button string="HR Approve" name="action_kanaan_hr_approve" type="object"
+                        class="oe_highlight" invisible="not kanaan_can_hr_approve or not id"/>
+                <button string="Confirm Air Ticket" name="action_kanaan_accounts_approve" type="object"
+                        class="oe_highlight" invisible="not kanaan_can_accounts_approve or not id"/>
+                <button string="Final Approve" name="action_kanaan_management_approve" type="object"
+                        class="oe_highlight" invisible="not kanaan_can_management_approve or not id"/>
+                <button string="Accept Handover" name="action_kanaan_accept_handover" type="object"
+                        class="btn-success" invisible="not kanaan_can_act_handover or not id"/>
+                <button string="Reject Handover" name="action_kanaan_reject_handover" type="object"
+                        class="btn-warning" invisible="not kanaan_can_act_handover or not id"/>
+                <button string="Reassign Handover" name="action_kanaan_reassign_handover" type="object"
+                        class="btn-primary" invisible="not kanaan_can_reassign or not id"/>
+                <button string="Request Withdrawal" name="action_kanaan_request_withdraw" type="object"
+                        invisible="not kanaan_can_request_withdraw or not id"/>
+                <button string="Approve Withdrawal (HR)" name="action_kanaan_approve_withdraw" type="object"
+                        class="btn-danger" invisible="not kanaan_can_approve_withdraw or not id"/>
+            </xpath>
+
+            <!-- Show Kanaan multi-stage approval statusbar -->
+            <xpath expr="//header/field[@name='state'][1]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/field[@name='state'][2]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <field name="kanaan_approval_stage" widget="statusbar"
+                       statusbar_visible="hr_pending,accounts_pending,management_pending,approved"/>
+            </xpath>
+
+            <!-- Warning banners inside sheet -->
+            <xpath expr="//field[@name='dashboard_warning_message']" position="after">
+                <field name="kanaan_leave_category" invisible="1"/>
+                <field name="kanaan_is_annual" invisible="1"/>
+                <field name="kanaan_is_sick_over_two" invisible="1"/>
+                <field name="kanaan_handover_required" invisible="1"/>
+                <field name="kanaan_can_hr_approve" invisible="1"/>
+                <field name="kanaan_can_accounts_approve" invisible="1"/>
+                <field name="kanaan_can_management_approve" invisible="1"/>
+                <field name="kanaan_can_request_withdraw" invisible="1"/>
+                <field name="kanaan_can_approve_withdraw" invisible="1"/>
+                <field name="kanaan_can_act_handover" invisible="1"/>
+                <field name="kanaan_can_reassign" invisible="1"/>
+                <field name="kanaan_is_hr_user" invisible="1"/>
+
+                <field name="kanaan_overlap_warning" class="alert alert-warning d-flex mt-2"
+                       role="alert" style="white-space: pre-wrap;" invisible="not kanaan_overlap_warning"/>
+                <div class="alert alert-info mt-2" role="alert" invisible="not kanaan_withdraw_requested">
+                    Withdrawal requested by employee — pending HR approval.
+                </div>
+            </xpath>
+
+            <!-- Conditional fields & Contact while absent -->
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="kanaan_away_address" placeholder="Address while on leave"
+                       readonly="state in ['refuse', 'cancel', 'validate']"/>
+                <field name="kanaan_away_phone" placeholder="Phone number while on leave"
+                       readonly="state in ['refuse', 'cancel', 'validate']"/>
+                <field name="kanaan_handover_employee_id"
+                       required="kanaan_handover_required"
+                       readonly="state in ['refuse', 'cancel', 'validate'] and not kanaan_is_hr_user"/>
+                <field name="kanaan_handover_state" readonly="1" invisible="not kanaan_handover_employee_id"/>
+                <field name="kanaan_reassign_employee_id"
+                       invisible="not kanaan_can_reassign"
+                       domain="[('id', '!=', employee_id)]"/>
+                <field name="kanaan_handover_note" invisible="not kanaan_handover_employee_id"
+                       placeholder="Handover instructions / notes"/>
+                <field name="kanaan_air_ticket_required"
+                       invisible="not kanaan_is_annual"
+                       readonly="state in ['refuse', 'cancel', 'validate', 'validate1']"/>
+                <field name="kanaan_air_ticket_confirmed" readonly="1"
+                       invisible="not kanaan_air_ticket_required"/>
+                <field name="kanaan_hr_verified"
+                       invisible="not kanaan_is_sick_over_two"
+                       groups="kanaan_leave_attendance.group_kanaan_hr_officer"/>
+                <label for="kanaan_actual_return_date" groups="kanaan_leave_attendance.group_kanaan_hr_officer"
+                       invisible="state != 'validate'"/>
+                <div class="o_row" groups="kanaan_leave_attendance.group_kanaan_hr_officer"
+                     invisible="state != 'validate'">
+                    <field name="kanaan_actual_return_date"/>
+                    <button string="Apply Return Date" name="action_kanaan_apply_actual_return"
+                            type="object" class="btn-secondary"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

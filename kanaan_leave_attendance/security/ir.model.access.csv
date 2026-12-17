@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_kanaan_hr_leave_accounts,kanaan.hr.leave.accounts,hr_holidays.model_hr_leave,group_kanaan_accounts,1,1,0,0
+access_kanaan_hr_leave_hr,kanaan.hr.leave.hr,hr_holidays.model_hr_leave,group_kanaan_hr_officer,1,1,1,1
+access_kanaan_hr_leave_mgmt,kanaan.hr.leave.mgmt,hr_holidays.model_hr_leave,group_kanaan_management,1,1,1,1
+access_kanaan_public_holiday_user,kanaan.public.holiday.user,resource.model_resource_calendar_leaves,base.group_user,1,0,0,0
+access_kanaan_public_holiday_hr,kanaan.public.holiday.hr,resource.model_resource_calendar_leaves,kanaan_leave_attendance.group_kanaan_hr_officer,1,1,1,1
+access_kanaan_public_holiday_mgmt,kanaan.public.holiday.mgmt,resource.model_resource_calendar_leaves,kanaan_leave_attendance.group_kanaan_management,1,1,1,1
